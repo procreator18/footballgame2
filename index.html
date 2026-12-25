@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Карьера: Игрок и Тренер</title>
+<style>
+  :root{
+    --bg:#0f1420; --bg2:#161d2e; --card:#1c2538; --line:#2a3550;
+    --green:#39d98a; --gold:#f5c451; --red:#ff5c5c; --blue:#4da3ff;
+    --text:#e8eefc; --muted:#8a97b5;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%, #1b2740 0%, var(--bg) 60%);
+    color:var(--text); min-height:100vh; overflow-x:hidden;
+  }
+  .app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative;}
+  .screen{display:none;flex:1;padding:16px 16px 90px;animation:fade .25s ease;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  h1{font-size:26px;margin:6px 0 2px;letter-spacing:.5px}
+  h2{font-size:19px;margin:14px 0 8px}
+  h3{font-size:15px;margin:12px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  p{line-height:1.45;color:var(--text)}
+  .muted{color:var(--muted);font-size:13px}
+
+  .btn{
+    display:block;width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);
+    background:linear-gradient(180deg,#22304d,#1a2338);color:var(--text);font-size:16px;font-weight:600;
+    cursor:pointer;margin:8px 0;transition:transform .08s, background .2s;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:linear-gradient(180deg,#2fd27f,#1fa866);border-color:#1fa866;color:#06210f}
+  .btn.gold{background:linear-gradient(180deg,#f5c451,#d9a52f);border-color:#d9a52f;color:#2a1c00}
+  .btn.red{background:linear-gradient(180deg,#ff6b6b,#d94a4a);border-color:#d94a4a;color:#2a0000}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:10px 12px;font-size:14px;border-radius:11px}
+
+  .row{display:flex;gap:10px;align-items:center}
+  .row .btn{margin:0;flex:1}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#24324f;color:var(--muted)}
+  .pill.green{background:rgba(57,217,138,.15);color:var(--green)}
+  .pill.gold{background:rgba(245,196,81,.15);color:var(--gold)}
+  .pill.red{background:rgba(255,92,92,.15);color:var(--red)}
+
+  .statbar{height:8px;background:#0c1220;border-radius:99px;overflow:hidden;margin:4px 0 10px}
+  .statbar > i{display:block;height:100%;background:linear-gradient(90deg,#39d98a,#4da3ff)}
+
+  .footer-note{
+    position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;
+    padding:10px 14px;background:rgba(10,14,24,.92);border-top:1px solid var(--line);
+    font-size:12px;color:var(--muted);text-align:center;backdrop-filter:blur(6px);
+  }
+  .footer-note b{color:var(--gold)}
+  .footer-note .link{color:var(--blue);text-decoration:underline;cursor:pointer}
+
+  .field{background:linear-gradient(180deg,#12351f,#0c2416);border:1px solid #1f5a34;border-radius:16px;padding:14px;margin:10px 0}
+  .moment-title{font-size:17px;font-weight:700;margin-bottom:6px}
+  .moment-desc{color:var(--muted);font-size:14px;margin-bottom:12px}
+  .action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .action-grid .btn{margin:0;padding:16px 10px;font-size:15px}
+  .timer{height:6px;background:#0c1220;border-radius:99px;overflow:hidden;margin:8px 0 12px}
+  .timer > i{display:block;height:100%;background:var(--gold);width:100%;transition:width .1s linear}
+
+  .comment{background:#0c1220;border-left:3px solid var(--blue);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+  .comment.good{border-color:var(--green)}
+  .comment.bad{border-color:var(--red)}
+
+  .interview-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .mic{width:38px;height:38px;border-radius:50%;background:#24324f;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .qbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+  .qtext{font-size:16px;font-weight:600;margin-bottom:10px}
+  .reaction{font-size:13px;color:var(--muted);font-style:italic;margin-top:8px}
+  .delta{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;margin:6px 6px 0 0}
+  .delta.up{background:rgba(57,217,138,.15);color:var(--green)}
+  .delta.down{background:rgba(255,92,92,.15);color:var(--red)}
+
+  .ad-overlay{position:fixed;inset:0;background:rgba(2,5,10,.92);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
+  .ad-overlay.active{display:flex}
+  .ad-card{max-width:460px;width:100%;background:#121a2b;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:center}
+  .ad-img{height:200px;background:
+    radial-gradient(circle at 30% 20%, rgba(255,220,150,.25), transparent 40%),
+    radial-gradient(circle at 75% 80%, rgba(120,180,255,.18), transparent 45%),
+    linear-gradient(180deg,#1b2233,#0d1220);
+    position:relative;overflow:hidden}
+  .ad-img .laptop{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);width:120px;height:70px;background:#223;border:2px solid #334;border-radius:6px}
+  .ad-img .glow{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);width:180px;height:90px;background:radial-gradient(closest-side, rgba(120,180,255,.55), transparent);filter:blur(4px)}
+  .ad-img .person{position:absolute;bottom:22px;width:34px;height:54px;background:#2a3348;border-radius:16px 16px 6px 6px}
+  .ad-img .p1{left:calc(50% - 52px)}
+  .ad-img .p2{left:calc(50% + 18px)}
+  .ad-img .blanket{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:150px;height:34px;background:#3a2f4a;border-radius:16px 16px 8px 8px;opacity:.9}
+  .ad-body{padding:14px}
+  .ad-body h3{color:var(--text);text-transform:none;letter-spacing:0;font-size:16px;margin:0 0 8px}
+  .ad-timer{height:5px;background:#0c1220;border-radius:99px;overflow:hidden;margin:10px 0}
+  .ad-timer > i{display:block;height:100%;background:var(--gold);width:100%;transition:width 1s linear}
+
+  .modal{position:fixed;inset:0;background:rgba(2,5,10,.85);display:none;align-items:flex-end;justify-content:center;z-index:1000}
+  .modal.active{display:flex}
+  .modal-card{max-width:520px;width:100%;background:#121a2b;border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px;max-height:85vh;overflow:auto;animation:up .25s ease}
+  @keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+  .modal-card h2{margin-top:0}
+  .list li{margin:6px 0;color:var(--text);font-size:14px}
+  .close-x{float:right;background:transparent;border:none;color:var(--muted);font-size:22px;cursor:pointer}
+
+  .center{text-align:center}
+  .hidden{display:none !important}
+  .badge{display:inline-block;padding:3px 8px;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:.5px}
+  .badge.pro{background:var(--gold);color:#2a1c00}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= ГЛАВНЫЙ ЭКРАН ================= -->
+  <section id="screen-home" class="screen active">
+    <div class="center" style="padding-top:30px">
+      <div class="pill green">ФУТБОЛЬНАЯ КАРЬЕРА</div>
+      <h1>Карьера:<br>Игрок и Тренер</h1>
+      <p class="muted">Пошаговые матчи · Интервью · Песочница</p>
+    </div>
+
+    <div class="row" style="margin-top:24px">
+      <button class="btn primary" onclick="go('screen-role')">▶ Играть</button>
+      <button class="btn" style="flex:0 0 46%" onclick="openSettings()">⚙ Настройки</button>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <div class="muted" style="font-size:12px">Текущий профиль</div>
+      <div id="home-profile" style="font-weight:700;margin-top:4px">Гость</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Pro-версия: <span id="home-pro" class="pill">не куплена</span></div>
+    </div>
+
+    <div class="card">
+      <h3>О проекте</h3>
+      <p style="margin:0 0 8px">Эту игру делали <b>2 человека в подвале</b>. Помогите!</p>
+      <button class="btn gold small" onclick="openSupport()">Поддержать проект</button>
+    </div>
+  </section>
+
+  <!-- ================= ВЫБОР РОЛИ ================= -->
+  <section id="screen-role" class="screen">
+    <button class="btn ghost small" onclick="go('screen-home')">← Назад</button>
+    <h2>Выбери карьеру</h2>
+    <div class="card">
+      <h3>Карьера игрока</h3>
+      <p class="muted" style="margin:0 0 10px">Академия → основа → трансфер → сборная. Ключевые моменты, интервью, рост статов.</p>
+      <button class="btn primary" onclick="startCareer('player')">Начать за игрока</button>
+    </div>
+    <div class="card">
+      <h3>Карьера тренера</h3>
+      <p class="muted" style="margin:0 0 10px">Тактика, трансферы, цели руководства. Моменты можно смотреть текстом или играть.</p>
+      <button class="btn primary" onclick="startCareer('coach')">Начать за тренера</button>
+    </div>
+  </section>
+
+  <!-- ================= ХАБ КАРЬЕРЫ ================= -->
+  <section id="screen-hub" class="screen">
+    <button class="btn ghost small" onclick="go('screen-home')">← В меню</button>
+    <div id="hub-head"></div>
+    <div class="card" id="hub-next"></div>
+    <div class="row">
+      <button class="btn primary" onclick="playMatch()">▶ Следующий матч</button>
+    </div>
+    <div class="card" id="hub-stats"></div>
+    <button class="btn" onclick="openSandbox()">🏖 Песочница — 200 ₽/мес</button>
+  </section>
+
+  <!-- ================= МАТЧ ================= -->
+  <section id="screen-match" class="screen">
+    <button class="btn ghost small" onclick="go('screen-hub')">← Выйти из матча</button>
+    <div id="match-head" class="center" style="margin:8px 0 4px"></div>
+    <div id="match-timer" class="timer hidden"><i></i></div>
+    <div id="match-content"></div>
+  </section>
+
+  <!-- ================= ИНТЕРВЬЮ ================= -->
+  <section id="screen-interview" class="screen">
+    <div class="interview-head">
+      <div class="mic">🎤</div>
+      <div>
+        <div id="int-journalist" style="font-weight:700"></div>
+        <div id="int-context" class="muted" style="font-size:12px"></div>
+      </div>
+    </div>
+    <div id="int-content"></div>
+  </section>
+
+</div>
+
+<!-- ================= РЕКЛАМА ================= -->
+<div id="ad-overlay" class="ad-overlay">
+  <div class="ad-card">
+    <div class="ad-img">
+      <div class="glow"></div>
+      <div class="person p1"></div>
+      <div class="person p2"></div>
+      <div class="blanket"></div>
+      <div class="laptop"></div>
+    </div>
+    <div class="ad-body">
+      <h3>Эту игру делали 2 человека. Поддержите их!</h3>
+      <div class="ad-timer"><i id="ad-bar"></i></div>
+      <div class="muted" style="font-size:12px">Тусклый подвал. Двое под одним одеялом. Ноутбук.</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn gold small" onclick="openSupport()">Поддержать</button>
+        <button class="btn small" onclick="openSandbox()">Что даёт песочница?</button>
+      </div>
+      <button id="ad-skip" class="btn ghost small" disabled style="margin-top:8px">Пропустить (5)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА НАСТРОЕК ================= -->
+<div id="modal-settings" class="modal">
+  <div class="modal-card">
+    <button class="close-x" onclick="closeModal('modal-settings')">✕</button>
+    <h2>Настройки</h2>
+    <div class="card">
+      <h3>Звук</h3>
+      <div class="row">
+        <button class="btn small" onclick="changeVolume(-1)">🔉 Тише</button>
+        <button class="btn small" onclick="changeVolume(+1)">🔊 Громче</button>
+      </div>
+      <div class="muted" id="vol-label" style="margin-top:8px">Громкость: 70%</div>
+    </div>
+    <div class="card">
+      <h3>Pro-версия</h3>
+      <p class="muted" style="margin:0 0 10px">Песочница: свободный режим, редактор игроков/клубов/турниров, смена роли, все клубы. Без изменения результатов матчей. Без пробного периода.</p>
+      <button class="btn gold" onclick="openSandbox()">Купить Pro — 200 ₽/мес</button>
+    </div>
+    <div class="card">
+      <h3>Аккаунт</h3>
+      <p class="muted" style="margin:0 0 10px" id="account-status">Аккаунт не привязан</p>
+      <button class="btn" onclick="bindAccount()">Привязать аккаунт</button>
+    </div>
+
+    <!-- ADMIN (скрыто) -->
+    <div class="center" style="margin-top:18px">
+      <span id="admin-trigger" style="font-size:11px;color:#3a4560;cursor:pointer;user-select:none">admin</span>
+    </div>
+    <div id="admin-box" class="card hidden" style="margin-top:8px">
+      <h3>Admin-доступ</h3>
+      <p class="muted" style="margin:0 0 8px">Введите код, чтобы активировать Pro бесплатно.</p>
+      <input id="admin-code" type="password" placeholder="Код" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0c1220;color:var(--text);font-size:15px">
+      <div class="row" style="margin-top:8px">
+        <button class="btn gold small" onclick="applyAdminCode()">Активировать</button>
+        <button class="btn small" onclick="resetAdmin()">Сбросить admin</button>
+      </div>
+      <div id="admin-msg" class="muted" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА ПЕСОЧНИЦЫ ================= -->
+<div id="modal-sandbox" class="modal">
+  <div class="modal-card">
+    <button class="close-x" onclick="closeModal('modal-sandbox')">✕</button>
+    <h2>Песочница — 200 ₽/мес</h2>
+    <p class="muted">Без пробного периода. Результаты матчей менять нельзя.</p>
+    <div class="card">
+      <h3>Что даёт песочница</h3>
+      <ul class="list">
+        <li>Свободный режим без ограничений</li>
+        <li>Редактор игроков (статы, возраст, позиция, клуб, контракт)</li>
+        <li>Редактор клубов (бюджет, состав, репутация)</li>
+        <li>Редактор турниров (свои лиги, кубки, расписания)</li>
+        <li>Мгновенная смена роли игрок ↔ тренер</li>
+        <li>Все клубы и сборные открыты</li>
+        <li>Отключение интервью</li>
+        <li>Сохранение сценариев</li>
+        <li>Экспорт статистики</li>
+      </ul>
+      <p class="muted" style="margin-top:8px">Не входит: изменение результатов матчей, пробный период.</p>
+    </div>
+    <button class="btn gold" onclick="buyPro()">Оплатить 200 ₽/мес</button>
+    <button class="btn ghost small" onclick="closeModal('modal-sandbox')">Закрыть</button>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА ПОДДЕРЖКИ ================= -->
+<div id="modal-support" class="modal">
+  <div class="modal-card">
+    <button class="close-x" onclick="closeModal('modal-support')">✕</button>
+    <h2>Эту игру делали 2 человека в подвале. Помогите!</h2>
+    <div class="card">
+      <p style="margin:0 0 8px">Нас двое. Мы в подвале. Мы делаем эту игру. Помогите!</p>
+      <button class="btn gold" onclick="openSandbox()">Поддержать — 200 ₽/мес (песочница)</button>
+      <button class="btn" onclick="alert('Разовый донат: заглушка. Здесь будет ссылка на Boosty/DonationAlerts.')">Разовый донат</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ФУТЕР ================= -->
+<div class="footer-note">
+  Эту игру делали <b>2 человека в подвале</b>. <span class="link" onclick="openSupport()">Помогите!</span>
+</div>
+
+<script>
+/* ================== СОСТОЯНИЕ ================== */
+const state = {
+  role:null,
+  match:null,
+  season:1,
+  week:1,
+  stats:{ goals:0, assists:0, apps:0, rating:0 },
+  coachStats:{ wins:0, draws:0, losses:0 },
+  matchesPlayed:0,
+  volume:70,
+  accountBound:false,
+  pro:false,
+  adminPro:false,
+  interviewIndex:0,
+  interviewQuestions:[],
+  interviewEffects:{}
+};
+
+/* ================== НАВИГАЦИЯ ================== */
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function openModal(id){ document.getElementById(id).classList.add('active'); }
+function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+
+/* ================== НАСТРОЙКИ ================== */
+function openSettings(){ openModal('modal-settings'); }
+function changeVolume(d){
+  state.volume = Math.max(0, Math.min(100, state.volume + d*10));
+  document.getElementById('vol-label').textContent = 'Громкость: ' + state.volume + '%';
+}
+function bindAccount(){
+  state.accountBound = true;
+  document.getElementById('account-status').textContent = 'Аккаунт привязан: player@example.com';
+  document.getElementById('home-profile').textContent = 'player@example.com';
+  alert('Аккаунт привязан (заглушка).');
+}
+
+/* ================== ПЕСОЧНИЦА / PRO ================== */
+function openSandbox(){
+  if(state.adminPro){
+    const card = document.querySelector('#modal-sandbox .modal-card');
+    if(card && !card.querySelector('.admin-note')){
+      const note = document.createElement('div');
+      note.className = 'pill gold admin-note';
+      note.style.margin = '0 0 10px';
+      note.textContent = 'Режим администратора: Pro активирована бесплатно';
+      card.insertBefore(note, card.children[2]);
+    }
+  }
+  openModal('modal-sandbox');
+}
+function buyPro(){
+  if(state.pro){
+    alert(state.adminPro ? 'Pro уже активна (admin).' : 'Pro уже куплена.');
+    return;
+  }
+  state.pro = true;
+  document.getElementById('home-pro').textContent = 'куплена';
+  document.getElementById('home-pro').className = 'pill gold';
+  closeModal('modal-sandbox');
+  alert('Оплата 200 ₽/мес (заглушка). Песочница открыта. Результаты матчей менять нельзя.');
+}
+function openSupport(){ openModal('modal-support'); }
+
+/* ================== ADMIN ================== */
+const ADMIN_CODE = '2_podbvala'; // поменяйте на свой код
+
+function openAdminBox(){
+  document.getElementById('admin-box').classList.remove('hidden');
+  document.getElementById('admin-code').focus();
+}
+function applyAdminCode(){
+  const val = document.getElementById('admin-code').value.trim();
+  const msg = document.getElementById('admin-msg');
+  if(val === ADMIN_CODE){
+    state.pro = true;
+    state.adminPro = true;
+    document.getElementById('home-pro').textContent = 'PRO (admin)';
+    document.getElementById('home-pro').className = 'pill gold';
+    msg.textContent = 'Pro активирована бесплатно (admin).';
+    msg.style.color = 'var(--green)';
+    document.getElementById('admin-code').value = '';
+    try{ localStorage.setItem('adminPro','1'); }catch(e){}
+  } else {
+    msg.textContent = 'Неверный код.';
+    msg.style.color = 'var(--red)';
+  }
+}
+function resetAdmin(){
+  state.pro = false;
+  state.adminPro = false;
+  document.getElementById('home-pro').textContent = 'не куплена';
+  document.getElementById('home-pro').className = 'pill';
+  const msg = document.getElementById('admin-msg');
+  msg.textContent = 'Admin-режим сброшен.';
+  msg.style.color = 'var(--muted)';
+  try{ localStorage.removeItem('adminPro'); }catch(e){}
+}
+
+/* ================== СТАРТ КАРЬЕРЫ ================== */
+function startCareer(role){
+  state.role = role;
+  state.season = 1; state.week = 1;
+  state.stats = { goals:0, assists:0, apps:0, rating:0 };
+  state.coachStats = { wins:0, draws:0, losses:0 };
+  state.matchesPlayed = 0;
+  renderHub();
+  go('screen-hub');
+}
+
+/* ================== ХАБ ================== */
+function renderHub(){
+  const head = document.getElementById('hub-head');
+  const next = document.getElementById('hub-next');
+  const stats = document.getElementById('hub-stats');
+  const isPlayer = state.role === 'player';
+  head.innerHTML = `
+    <h2>${isPlayer ? 'Карьера игрока' : 'Карьера тренера'}</h2>
+    <div class="muted">Сезон ${state.season} · Тур ${state.week}</div>
+  `;
+  next.innerHTML = `
+    <h3>Следующий матч</h3>
+    <p style="margin:0 0 8px">${isPlayer ? 'Ваша команда' : 'Ваш клуб'} — соперник (тур ${state.week})</p>
+    <div class="muted">Главные моменты: ${isPlayer ? 'играете вы' : 'текстом или играете'}</div>
+  `;
+  if(isPlayer){
+    stats.innerHTML = `
+      <h3>Статистика игрока</h3>
+      <div>Матчи: <b>${state.stats.apps}</b></div>
+      <div>Голы: <b>${state.stats.goals}</b></div>
+      <div>Ассисты: <b>${state.stats.assists}</b></div>
+      <div>Средний рейтинг: <b>${state.stats.apps ? (state.stats.rating/state.stats.apps).toFixed(1) : '—'}</b></div>
+    `;
+  } else {
+    const c = state.coachStats;
+    stats.innerHTML = `
+      <h3>Статистика тренера</h3>
+      <div>Победы: <b>${c.wins}</b> · Ничьи: <b>${c.draws}</b> · Поражения: <b>${c.losses}</b></div>
+    `;
+  }
+}
+
+/* ================== МАТЧ ================== */
+function playMatch(){
+  state.match = {
+    minute:0, score:[0,0],
+    segments: buildSegments(),
+    index:0
+  };
+  renderMatchHead();
+  renderNextMatchStep();
+  go('screen-match');
+}
+function buildSegments(){
+  return [
+    { type:'text', text:'Матч начинается. Команды входят в игру.', minute:1 },
+    { type:'moment', key:'one_on_one', minute:12 },
+    { type:'text', text:'Соперник давит, но ваша команда держит оборону.', minute:25 },
+    { type:'moment', key:'long_shot', minute:38 },
+    { type:'text', text:'Перерыв. Счёт по моментам.', minute:45 },
+    { type:'moment', key:'penalty', minute:58 },
+    { type:'text', text:'Концовка матча. Все решают детали.', minute:75 },
+    { type:'moment', key:'corner', minute:84 },
+    { type:'text', text:'Финальный свисток.', minute:90 }
+  ];
+}
+function renderMatchHead(){
+  const m = state.match;
+  document.getElementById('match-head').innerHTML = `
+    <div class="pill">${m.minute}'</div>
+    <div style="font-size:22px;font-weight:800;margin-top:4px">Ваша команда ${m.score[0]} : ${m.score[1]} Соперник</div>
+  `;
+}
+function renderNextMatchStep(){
+  const m = state.match;
+  if(m.index >= m.segments.length){ finishMatch(); return; }
+  const seg = m.segments[m.index];
+  m.minute = seg.minute;
+  renderMatchHead();
+  const content = document.getElementById('match-content');
+  if(seg.type === 'text'){
+    content.innerHTML = `
+      <div class="comment">${seg.text}</div>
+      <button class="btn primary" onclick="nextSegment()">Далее</button>
+    `;
+    document.getElementById('match-timer').classList.add('hidden');
+  } else {
+    renderMoment(seg.key);
+  }
+}
+function nextSegment(){ state.match.index++; renderNextMatchStep(); }
+
+const MOMENTS = {
+  one_on_one: {
+    title:'Выход один на один',
+    desc:'Вы вышли на вратаря. Что делаете?',
+    actions:[
+      { label:'Ударить', result:'goal', text:'Удар в ближний угол — гол!' },
+      { label:'Обвести вратаря', result:'miss', text:'Вратарь разгадал и забрал мяч.' },
+      { label:'Отдать пас', result:'assist', text:'Пас партнёру — он забивает!' }
+    ]
+  },
+  long_shot: {
+    title:'Удар из-за штрафной',
+    desc:'Мяч отскочил к вам. Пробьёте?',
+    actions:[
+      { label:'Пробить', result:'goal', text:'Мощный удар в девятку — гол!' },
+      { label:'Отдать пас', result:'none', text:'Пас не дошёл.' },
+      { label:'Прострелить', result:'none', text:'Прострел заблокировали.' }
+    ]
+  },
+  penalty: {
+    title:'Пенальти',
+    desc:'Вы у мяча. Куда бьёте?',
+    actions:[
+      { label:'Влево', result:'goal', text:'Вратарь не угадал — гол!' },
+      { label:'По центру', result:'miss', text:'Вратарь остался в центре — сейв.' },
+      { label:'Вправо', result:'goal', text:'Точно в угол — гол!' }
+    ]
+  },
+  corner: {
+    title:'Угловой',
+    desc:'Последний шанс. Куда подаёте?',
+    actions:[
+      { label:'На ближнюю', result:'goal', text:'Скидка — и мяч в сетке!' },
+      { label:'На дальнюю', result:'none', text:'Защитник выбил.' },
+      { label:'Короткий', result:'none', text:'Потеряли мяч.' }
+    ]
+  }
+};
+
+function renderMoment(key){
+  const mom = MOMENTS[key];
+  const content = document.getElementById('match-content');
+  content.innerHTML = `
+    <div class="field">
+      <div class="moment-title">${mom.title}</div>
+      <div class="moment-desc">${mom.desc}</div>
+      <div class="action-grid">
+        ${mom.actions.map((a,i)=>`<button class="btn" onclick="chooseAction('${key}',${i})">${a.label}</button>`).join('')}
+      </div>
+    </div>
+  `;
+  const timerWrap = document.getElementById('match-timer');
+  const bar = timerWrap.querySelector('i');
+  timerWrap.classList.remove('hidden');
+  bar.style.width = '100%';
+  let t = 5.0;
+  clearInterval(window._mt);
+  window._mt = setInterval(()=>{
+    t -= 0.1;
+    if(t <= 0){ clearInterval(window._mt); return; }
+    bar.style.width = (t/5*100) + '%';
+  }, 100);
+}
+function chooseAction(key, idx){
+  clearInterval(window._mt);
+  document.getElementById('match-timer').classList.add('hidden');
+  const mom = MOMENTS[key];
+  const act = mom.actions[idx];
+  const m = state.match;
+
+  if(act.result === 'goal'){ m.score[0]++; if(state.role==='player') state.stats.goals++; }
+  if(act.result === 'assist'){ m.score[0]++; if(state.role==='player') state.stats.assists++; }
+
+  const content = document.getElementById('match-content');
+  content.innerHTML = `
+    <div class="comment ${act.result==='goal'||act.result==='assist'?'good':'bad'}">${act.text}</div>
+    <button class="btn primary" onclick="nextSegment()">Далее</button>
+  `;
+  renderMatchHead();
+}
+
+function finishMatch(){
+  const m = state.match;
+  state.matchesPlayed++;
+  let result = 'draw';
+  if(m.score[0] > m.score[1]) result = 'win';
+  if(m.score[0] < m.score[1]) result = 'loss';
+
+  if(state.role === 'player'){
+    state.stats.apps++;
+    const rating = 6 + (m.score[0]-m.score[1])*0.5 + (Math.random()*1.5);
+    state.stats.rating += Math.max(1, Math.min(10, rating));
+  } else {
+    if(result==='win') state.coachStats.wins++;
+    else if(result==='draw') state.coachStats.draws++;
+    else state.coachStats.losses++;
+  }
+
+  state.week++;
+  if(state.week > 38){ state.week = 1; state.season++; }
+
+  startInterview(result);
+
+  if(state.matchesPlayed % 3 === 0 && !state.pro && !state.adminPro){
+    setTimeout(showAd, 600);
+  }
+}
+
+/* ================== ИНТЕРВЬЮ ================== */
+const JOURNALISTS = {
+  club: { name:'Клубное ТВ', tone:'loyal' },
+  sport: { name:'Спортивное издание', tone:'neutral' },
+  tabloid: { name:'Жёлтая пресса', tone:'provocative' },
+  fan: { name:'Фан-подкаст', tone:'emotional' }
+};
+
+function pickJournalist(result){
+  if(result==='loss') return JOURNALISTS.tabloid;
+  if(result==='win') return Math.random()<0.5 ? JOURNALISTS.club : JOURNALISTS.fan;
+  return JOURNALISTS.sport;
+}
+
+function startInterview(result){
+  state.interviewResult = result;
+  state.interviewJournalist = pickJournalist(result);
+  state.interviewQuestions = buildQuestions(result);
+  state.interviewIndex = 0;
+  state.interviewEffects = { media:0, coach:0, fans:0, morale:0, interest:0, board:0 };
+  document.getElementById('int-journalist').textContent = state.interviewJournalist.name;
+  document.getElementById('int-context').textContent = 'Результат матча: ' + (result==='win'?'победа':result==='loss'?'поражение':'ничья');
+  renderInterviewQuestion();
+  go('screen-interview');
+}
+
+function buildQuestions(result){
+  const isPlayer = state.role === 'player';
+  const pool = [];
+  if(isPlayer){
+    if(result==='win'){
+      pool.push(
+        { q:'Как оцените матч?', a:[
+          {t:'Мы играли хорошо', e:{media:1,coach:1,fans:1}, r:'Приятно слышать.'},
+          {t:'Соперник был сильнее', e:{coach:-1,fans:-1}, r:'Странно слышать это после победы.'},
+          {t:'Судья нас убил', e:{media:2,coach:-2,fans:1,board:-1}, r:'Судья? При счёте в вашу пользу?'},
+          {t:'Главное — три очка', e:{coach:1}, r:'Прагматичный подход.'}
+        ]},
+        { q:'Довольны своей игрой?', a:[
+          {t:'Да, но есть куда расти', e:{media:1,coach:1,morale:1}, r:'Скромно и по делу.'},
+          {t:'Нет, я был плох', e:{morale:-1}, r:'Самокритика — это хорошо.'},
+          {t:'Главное — результат команды', e:{media:1,coach:2,fans:1}, r:'Вот это командный дух!'},
+          {t:'Я лучший на поле', e:{media:2,coach:-1,fans:-1,morale:-1}, r:'Скромность не ваш конёк.'}
+        ]},
+        { q:'Болельщики вас поддерживают. Что скажете?', a:[
+          {t:'Спасибо им', e:{fans:2,media:1}, r:'Болельщики это оценят.'},
+          {t:'Мы играем для них', e:{fans:2,morale:1}, r:'Красиво сказано.'},
+          {t:'Пусть приходят на стадион', e:{fans:1}, r:'Призыв к трибунам.'},
+          {t:'Мне всё равно', e:{fans:-2,media:-1}, r:'Равнодушие к фанатам — плохой знак.'}
+        ]}
+      );
+    } else if(result==='loss'){
+      pool.push(
+        { q:'Что пошло не так?', a:[
+          {t:'Я взял ответственность', e:{media:1,coach:2,fans:1}, r:'Ответственный подход.'},
+          {t:'Клуб не дал времени', e:{media:1,coach:-2,board:-1}, r:'Перекладываете вину?'},
+          {t:'Судья ошибся', e:{media:2,coach:-2,fans:1}, r:'Опять судья.'},
+          {t:'Не буду оправдываться', e:{coach:1}, r:'Мужской ответ.'}
+        ]},
+        { q:'Тренер виноват?', a:[
+          {t:'Нет, мы все виноваты', e:{coach:2,morale:1,media:1}, r:'Командная ответственность.'},
+          {t:'Он сделал всё возможное', e:{coach:1}, r:'Поддержка тренера.'},
+          {t:'Без комментариев', e:{media:-1}, r:'Уклонение.'},
+          {t:'Тактика была странной', e:{media:2,coach:-3,board:-1}, r:'Критика тренера в эфире?'}
+        ]},
+        { q:'Болельщики свистели. Что скажете?', a:[
+          {t:'Они имеют право', e:{fans:1,media:1}, r:'Понимание.'},
+          {t:'Мы играем для них', e:{fans:2,morale:1}, r:'Красиво.'},
+          {t:'Пусть свистят', e:{fans:-2}, r:'Конфликт с трибунами.'},
+          {t:'Мне всё равно', e:{fans:-3,media:-1}, r:'Равнодушие.'}
+        ]}
+      );
+    } else {
+      pool.push(
+        { q:'Как оцените матч?', a:[
+          {t:'Мы играли хорошо', e:{media:1,coach:1,fans:1}, r:'Хорошо, но очков-то два.'},
+          {t:'Соперник был сильнее', e:{coach:-1,fans:-1}, r:'Честно, но грустно.'},
+          {t:'Судья нас убил', e:{media:2,coach:-2,fans:1}, r:'Судья опять виноват?'},
+          {t:'Главное — не проиграть', e:{coach:1}, r:'Осторожно.'}
+        ]},
+        { q:'Почему не победили?', a:[
+          {t:'Не хватило везения', e:{media:1,coach:1}, r:'Везение — штука тонкая.'},
+          {t:'Соперник хорошо оборонялся', e:{media:1,coach:1,morale:1}, r:'Уважение к сопернику.'},
+          {t:'Мы были лучше', e:{media:2,morale:1}, r:'Смело.'},
+          {t:'Не знаю', e:{media:-1,coach:-1}, r:'Не знаете? Странно.'}
+        ]},
+        { q:'Что нужно изменить?', a:[
+          {t:'Работать больше', e:{coach:1,morale:1,media:1}, r:'Рабочий настрой.'},
+          {t:'Менять тактику', e:{coach:-2,media:1}, r:'Критика тренера?'},
+          {t:'Менять состав', e:{coach:-1,morale:-1,media:1}, r:'Это уже к тренеру.'},
+          {t:'Не знаю', e:{media:-1}, r:'Неопределённость.'}
+        ]}
+      );
+    }
+  } else {
+    if(result==='win'){
+      pool.push(
+        { q:'Как оцените игру команды?', a:[
+          {t:'Я доволен', e:{morale:2,board:1,media:1}, r:'Уверенность тренера.'},
+          {t:'Нужно работать', e:{morale:1,board:1,media:1}, r:'Рабочий подход.'},
+          {t:'Судья ошибся', e:{media:2,board:-1}, r:'При победе — судья?'},
+          {t:'Мы заслужили большего', e:{media:1,morale:1}, r:'Амбициозно.'}
+        ]},
+        { q:'Почему не выпустили игрока?', a:[
+          {t:'Тактическое решение', e:{board:1}, r:'Понятно.'},
+          {t:'Он был не готов', e:{morale:-1,media:1}, r:'Игрок это услышит.'},
+          {t:'Он ещё молод', e:{morale:1,media:1}, r:'Ставка на молодёжь.'},
+          {t:'Не буду обсуждать состав', e:{media:-1,board:1}, r:'Закрытая тема.'}
+        ]},
+        { q:'Цели на сезон?', a:[
+          {t:'Попасть в еврокубки', e:{board:1,media:1}, r:'Амбициозно.'},
+          {t:'Выиграть трофей', e:{board:2,media:2,morale:1}, r:'Громко.'},
+          {t:'Развивать молодёжь', e:{board:1,morale:2}, r:'Долгосрочный подход.'},
+          {t:'Выжить', e:{}, r:'Осторожно.'}
+        ]}
+      );
+    } else if(result==='loss'){
+      pool.push(
+        { q:'Что пошло не так?', a:[
+          {t:'Я взял ответственность', e:{board:2,morale:1,media:1}, r:'Ответственно.'},
+          {t:'Клуб не дал времени', e:{media:1,board:-2}, r:'Перекладываете вину.'},
+          {t:'Судья ошибся', e:{media:2,board:-1}, r:'Судья.'},
+          {t:'Не буду оправдываться', e:{media:1,board:1}, r:'Мужской ответ.'}
+        ]},
+        { q:'Болельщики требуют отставки?', a:[
+          {t:'Они имеют право', e:{fans:1,media:1}, r:'Понимание.'},
+          {t:'Я работаю дальше', e:{board:1,media:1}, r:'Спокойствие.'},
+          {t:'Это несправедливо', e:{fans:-1,media:2}, r:'Конфликт.'},
+          {t:'Без комментариев', e:{media:-1}, r:'Уклонение.'}
+        ]},
+        { q:'Конфликт с руководством?', a:[
+          {t:'У нас рабочие отношения', e:{board:2,media:1}, r:'Хорошо.'},
+          {t:'Есть разногласия', e:{media:2,board:-2}, r:'Конфликт?'},
+          {t:'Без комментариев', e:{media:-1}, r:'Уклонение.'},
+          {t:'Я уйду, если нужно', e:{media:2,board:-1,fans:1}, r:'Громкое заявление.'}
+        ]}
+      );
+    } else {
+      pool.push(
+        { q:'Как оцените игру?', a:[
+          {t:'Я доволен', e:{morale:1,board:1,media:1}, r:'Довольны ничьей?'},
+          {t:'Нужно работать', e:{morale:1,board:1,media:1}, r:'Рабочий подход.'},
+          {t:'Судья ошибся', e:{media:2,board:-1}, r:'Судья опять.'},
+          {t:'Мы заслужили большего', e:{media:1,morale:1}, r:'Амбициозно.'}
+        ]},
+        { q:'Почему не победили?', a:[
+          {t:'Не хватило везения', e:{media:1,morale:1}, r:'Везение.'},
+          {t:'Соперник хорошо оборонялся', e:{media:1,morale:1,board:1}, r:'Уважение.'},
+          {t:'Мы были лучше', e:{media:2,morale:1}, r:'Смело.'},
+          {t:'Не знаю', e:{media:-1,board:-1}, r:'Не знаете?'}
+        ]},
+        { q:'Замены не сработали?', a:[
+          {t:'Я взял ответственность', e:{board:2,morale:1,media:1}, r:'Ответственно.'},
+          {t:'Игроки не выполнили установку', e:{morale:-2,media:1}, r:'Перекладываете вину.'},
+          {t:'Мы рисковали', e:{media:1}, r:'Риск.'},
+          {t:'Без комментариев', e:{media:-1}, r:'Уклонение.'}
+        ]}
+      );
+    }
+  }
+  return shuffle(pool).slice(0,3);
+}
+function shuffle(a){ return a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]); }
+
+function renderInterviewQuestion(){
+  const q = state.interviewQuestions[state.interviewIndex];
+  const content = document.getElementById('int-content');
+  if(!q){ finishInterview(); return; }
+  content.innerHTML = `
+    <div class="qbox">
+      <div class="qtext">${q.q}</div>
+      ${q.a.map((a,i)=>`<button class="btn small" onclick="answerInterview(${i})">${a.t}</button>`).join('')}
+    </div>
+    <div class="muted center">Вопрос ${state.interviewIndex+1} из ${state.interviewQuestions.length}</div>
+  `;
+}
+
+function answerInterview(i){
+  const q = state.interviewQuestions[state.interviewIndex];
+  const a = q.a[i];
+  for(const k in a.e){ state.interviewEffects[k] = (state.interviewEffects[k]||0) + a.e[k]; }
+  const content = document.getElementById('int-content');
+  const deltas = Object.entries(a.e).map(([k,v])=>`<span class="delta ${v>0?'up':'down'}">${labelOf(k)} ${v>0?'+':''}${v}</span>`).join('');
+  content.innerHTML = `
+    <div class="qbox">
+      <div class="qtext">${q.q}</div>
+      <div class="comment">Ваш ответ: «${a.t}»</div>
+      <div class="reaction">${a.r}</div>
+      <div style="margin-top:8px">${deltas}</div>
+      <button class="btn primary" style="margin-top:12px" onclick="nextInterview()">Далее</button>
+    </div>
+  `;
+}
+function labelOf(k){
+  return ({media:'СМИ',coach:'Тренер',fans:'Фанаты',morale:'Мораль',interest:'Интерес',board:'Руководство'})[k] || k;
+}
+function nextInterview(){
+  state.interviewIndex++;
+  renderInterviewQuestion();
+}
+function finishInterview(){
+  const e = state.interviewEffects;
+  const sum = Object.values(e).reduce((a,b)=>a+b,0);
+  let grade = 'Нейтрально';
+  if(sum >= 5) grade = 'Отлично';
+  else if(sum >= 2) grade = 'Хорошо';
+  else if(sum <= -2) grade = 'Плохо';
+  const content = document.getElementById('int-content');
+  content.innerHTML = `
+    <div class="card">
+      <h2>Пресс-конференция завершена</h2>
+      <p>Оценка: <b>${grade}</b></p>
+      <div>${Object.entries(e).map(([k,v])=>`<span class="delta ${v>0?'up':'down'}">${labelOf(k)} ${v>0?'+':''}${v}</span>`).join('')}</div>
+    </div>
+    <button class="btn primary" onclick="go('screen-hub'); renderHub();">Продолжить</button>
+  `;
+}
+
+/* ================== РЕКЛАМА ================== */
+function showAd(){
+  const ov = document.getElementById('ad-overlay');
+  const bar = document.getElementById('ad-bar');
+  const skip = document.getElementById('ad-skip');
+  ov.classList.add('active');
+  bar.style.width = '100%';
+  skip.disabled = true;
+  let t = 5;
+  skip.textContent = 'Пропустить (5)';
+  const iv = setInterval(()=>{
+    t--;
+    bar.style.width = (t/5*100) + '%';
+    skip.textContent = 'Пропустить (' + t + ')';
+    if(t <= 0){
+      clearInterval(iv);
+      skip.disabled = false;
+      skip.textContent = 'Пропустить';
+    }
+  }, 1000);
+  skip.onclick = ()=>{ if(!skip.disabled){ clearInterval(iv); ov.classList.remove('active'); } };
+}
+
+/* ================== ADMIN-ТРИГГЕРЫ ================== */
+document.addEventListener('DOMContentLoaded', ()=>{
+  const trig = document.getElementById('admin-trigger');
+  if(trig){
+    trig.addEventListener('click', openAdminBox);
+  }
+  const h2 = document.querySelector('#modal-settings h2');
+  if(h2){
+    let clicks = 0, timer = null;
+    h2.addEventListener('click', ()=>{
+      clicks++;
+      clearTimeout(timer);
+      timer = setTimeout(()=>{ clicks = 0; }, 1200);
+      if(clicks >= 5){ clicks = 0; openAdminBox(); }
+    });
+  }
+  try{
+    if(localStorage.getItem('adminPro') === '1'){
+      state.pro = true;
+      state.adminPro = true;
+      document.getElementById('home-pro').textContent = 'PRO (admin)';
+      document.getElementById('home-pro').className = 'pill gold';
+    }
+  }catch(e){}
+});
+</script>
+</body>
+</html>
