@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Карьера: Игрок и Тренер</title>
+<style>
+  :root{
+    --bg:#0f1420; --bg2:#161d2e; --card:#1c2538; --line:#2a3550;
+    --green:#39d98a; --gold:#f5c451; --red:#ff5c5c; --blue:#4da3ff;
+    --text:#e8eefc; --muted:#8a97b5;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%, #1b2740 0%, var(--bg) 60%);
+    color:var(--text); min-height:100vh; overflow-x:hidden;
+  }
+  .app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative;}
+  .screen{display:none;flex:1;padding:16px 16px 90px;animation:fade .25s ease;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  h1{font-size:26px;margin:6px 0 2px;letter-spacing:.5px}
+  h2{font-size:19px;margin:14px 0 8px}
+  h3{font-size:15px;margin:12px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  p{line-height:1.45;color:var(--text)}
+  .muted{color:var(--muted);font-size:13px}
+
+  .btn{
+    display:block;width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);
+    background:linear-gradient(180deg,#22304d,#1a2338);color:var(--text);font-size:16px;font-weight:600;
+    cursor:pointer;margin:8px 0;transition:transform .08s, background .2s;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:linear-gradient(180deg,#2fd27f,#1fa866);border-color:#1fa866;color:#06210f}
+  .btn.gold{background:linear-gradient(180deg,#f5c451,#d9a52f);border-color:#d9a52f;color:#2a1c00}
+  .btn.red{background:linear-gradient(180deg,#ff6b6b,#d94a4a);border-color:#d94a4a;color:#2a0000}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:10px 12px;font-size:14px;border-radius:11px}
+
+  .row{display:flex;gap:10px;align-items:center}
+  .row .btn{margin:0;flex:1}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#24324f;color:var(--muted)}
+  .pill.green{background:rgba(57,217,138,.15);color:var(--green)}
+  .pill.gold{background:rgba(245,196,81,.15);color:var(--gold)}
+  .pill.red{background:rgba(255,92,92,.15);color:var(--red)}
+
+  .footer-note{
+    position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;
+    padding:10px 14px;background:rgba(10,14,24,.92);border-top:1px solid var(--line);
+    font-size:12px;color:var(--muted);text-align:center;backdrop-filter:blur(6px);z-index:50;
+  }
+  .footer-note b{color:var(--gold)}
+  .footer-note .link{color:var(--blue);text-decoration:underline;cursor:pointer}
+
+  /* Поле и анимация момента */
+  .field{
+    position:relative;height:190px;border-radius:16px;overflow:hidden;margin:10px 0;
+    background:linear-gradient(180deg,#12351f,#0c2416);border:1px solid #1f5a34;
+  }
+  .field .line{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.12)}
+  .field .circle{position:absolute;left:50%;top:50%;width:70px;height:70px;border:2px solid rgba(255,255,255,.12);border-radius:50%;transform:translate(-50%,-50%)}
+  .field .goal-left,.field .goal-right{position:absolute;top:50%;width:10px;height:70px;border:2px solid rgba(255,255,255,.35);transform:translateY(-50%)}
+  .field .goal-left{left:0;border-left:none}
+  .field .goal-right{right:0;border-right:none}
+  .marker{position:absolute;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;transition:all .8s cubic-bezier(.2,.8,.2,1);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .marker.you{background:var(--green);color:#06210f}
+  .marker.mate{background:#4da3ff;color:#02142a}
+  .marker.opp{background:var(--red);color:#2a0000}
+  .marker.gk{background:var(--gold);color:#2a1c00}
+  .ball{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.7);transition:all .7s cubic-bezier(.2,.8,.2,1)}
+  .field-caption{position:absolute;left:10px;bottom:8px;font-size:12px;color:rgba(255,255,255,.7)}
+  .field-title{position:absolute;left:10px;top:8px;font-size:13px;font-weight:700;color:#fff}
+
+  .moment-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+  .moment-title{font-size:17px;font-weight:700;margin-bottom:6px}
+  .moment-desc{color:var(--muted);font-size:14px;margin-bottom:12px}
+  .action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .action-grid .btn{margin:0;padding:16px 10px;font-size:15px}
+  .timer{height:6px;background:#0c1220;border-radius:99px;overflow:hidden;margin:8px 0 12px}
+  .timer > i{display:block;height:100%;background:var(--gold);width:100%;transition:width .1s linear}
+
+  .comment{background:#0c1220;border-left:3px solid var(--blue);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+  .comment.good{border-color:var(--green)}
+  .comment.bad{border-color:var(--red)}
+
+  .interview-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .mic{width:38px;height:38px;border-radius:50%;background:#24324f;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .qbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+  .qtext{font-size:16px;font-weight:600;margin-bottom:10px}
+  .reaction{font-size:13px;color:var(--muted);font-style:italic;margin-top:8px}
+  .delta{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;margin:6px 6px 0 0}
+  .delta.up{background:rgba(57,217,138,.15);color:var(--green)}
+  .delta.down{background:rgba(255,92,92,.15);color:var(--red)}
+
+  .ad-overlay{position:fixed;inset:0;background:rgba(2,5,10,.92);display:none;align-items:center;justify-content:center;z-index:999;padding:16px}
+  .ad-overlay.active{display:flex}
+  .ad-card{max-width:460px;width:100%;background:#121a2b;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:center}
+  .ad-img{height:200px;background:
+    radial-gradient(circle at 30% 20%, rgba(255,220,150,.25), transparent 40%),
+    radial-gradient(circle at 75% 80%, rgba(120,180,255,.18), transparent 45%),
+    linear-gradient(180deg,#1b2233,#0d1220);
+    position:relative;overflow:hidden}
+  .ad-img .laptop{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);width:120px;height:70px;background:#223;border:2px solid #334;border-radius:6px}
+  .ad-img .glow{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);width:180px;height:90px;background:radial-gradient(closest-side, rgba(120,180,255,.55), transparent);filter:blur(4px)}
+  .ad-img .person{position:absolute;bottom:22px;width:34px;height:54px;background:#2a3348;border-radius:16px 16px 6px 6px}
+  .ad-img .p1{left:calc(50% - 52px)}
+  .ad-img .p2{left:calc(50% + 18px)}
+  .ad-img .blanket{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:150px;height:34px;background:#3a2f4a;border-radius:16px 16px 8px 8px;opacity:.9}
+  .ad-body{padding:14px}
+  .ad-body h3{color:var(--text);text-transform:none;letter-spacing:0;font-size:16px;margin:0 0 8px}
+  .ad-timer{height:5px;background:#0c1220;border-radius:99px;overflow:hidden;margin:10px 0}
+  .ad-timer > i{display:block;height:100%;background:var(--gold);width:100%;transition:width 1s linear}
+
+  .modal{position:fixed;inset:0;background:rgba(2,5,10,.85);display:none;align-items:flex-end;justify-content:center;z-index:1000}
+  .modal.active{display:flex}
+  .modal-card{max-width:520px;width:100%;background:#121a2b;border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px;max-height:85vh;overflow:auto;animation:up .25s ease}
+  @keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+  .modal-card h2{margin-top:0}
+  .list li{margin:6px 0;color:var(--text);font-size:14px}
+  .close-x{float:right;background:transparent;border:none;color:var(--muted);font-size:22px;cursor:pointer}
+
+  .center{text-align:center}
+  .hidden{display:none !important}
+
+  select, input[type="text"]{
+    width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);
+    background:#0c1220;color:var(--text);font-size:15px;margin:6px 0;
+  }
+  .swatch-row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+  .swatch{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+  .swatch.sel{border-color:var(--green);box-shadow:0 0 0 2px rgba(57,217,138,.3)}
+  .team-row{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;margin:6px 0;cursor:pointer}
+  .team-row.sel{border-color:var(--green);background:rgba(57,217,138,.06)}
+  .team-badge{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+  .topbar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= ГЛАВНЫЙ ЭКРАН ================= -->
+  <section id="screen-home" class="screen active">
+    <div class="center" style="padding-top:30px">
+      <div class="pill green">ФУТБОЛЬНАЯ КАРЬЕРА</div>
+      <h1>Карьера:<br>Игрок и Тренер</h1>
+      <p class="muted">Пошаговые матчи · Интервью · Песочница</p>
+    </div>
+
+    <div class="row" style="margin-top:24px">
+      <button class="btn primary" onclick="go('screen-role')">▶ Играть</button>
+      <button class="btn" style="flex:0 0 46%" onclick="openSettings()">⚙ Настройки</button>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <div class="muted" style="font-size:12px">Текущий профиль</div>
+      <div id="home-profile" style="font-weight:700;margin-top:4px">Гость</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">Pro-версия: <span id="home-pro" class="pill">не куплена</span></div>
+    </div>
+
+    <div class="card">
+      <h3>О проекте</h3>
+      <p style="margin:0 0 8px">Эту игру делали <b>2 человека в подвале</b>. Помогите!</p>
+      <button class="btn gold small" onclick="openSupport()">Поддержать проект</button>
+    </div>
+  </section>
+
+  <!-- ================= ВЫБОР РОЛИ ================= -->
+  <section id="screen-role" class="screen">
+    <div class="topbar">
+      <button class="btn ghost small" style="flex:0 0 auto" onclick="go('screen-home')">← Меню</button>
+    </div>
+    <h2>Выбери карьеру</h2>
+    <div class="card">
+      <h3>Карьера игрока</h3>
+      <p class="muted" style="margin:0 0 10px">Создай персонажа, выбери клуб, играй ключевые моменты и проходи интервью.</p>
+      <button class="btn primary" onclick="go('screen-create-player')">Создать игрока</button>
+    </div>
+    <div class="card">
+      <h3>Карьера тренера</h3>
+      <p class="muted" style="margin:0 0 10px">Выбери клуб, настрой тактику, играй моменты или смотри текстом.</p>
+      <button class="btn primary" onclick="go('screen-choose-team')">Выбрать клуб</button>
+    </div>
+  </section>
+
+  <!-- ================= СОЗДАНИЕ ИГРОКА ================= -->
+  <section id="screen-create-player" class="screen">
+    <div class="topbar">
+      <button class="btn ghost small" style="flex:0 0 auto" onclick="go('screen-role')">← Назад</button>
+    </div>
+    <h2>Создание игрока</h2>
+
+    <div class="card">
+      <h3>Имя и фамилия</h3>
+      <input id="cp-name" type="text" placeholder="Иван Петров" value="Иван Петров">
+      <h3>Позиция</h3>
+      <select id="cp-pos">
+        <option value="Нападающий">Нападающий</option>
+        <option value="Полузащитник">Полузащитник</option>
+        <option value="Защитник">Защитник</option>
+        <option value="Вратарь">Вратарь</option>
+      </select>
+      <h3>Цвет кожи</h3>
+      <div class="swatch-row" id="cp-skin">
+        <div class="swatch sel" data-c="#f1c9a5" style="background:#f1c9a5"></div>
+        <div class="swatch" data-c="#e0a878" style="background:#e0a878"></div>
+        <div class="swatch" data-c="#b97a4b" style="background:#b97a4b"></div>
+        <div class="swatch" data-c="#8a5a33" style="background:#8a5a33"></div>
+        <div class="swatch" data-c="#5c3a1e" style="background:#5c3a1e"></div>
+      </div>
+      <h3>Причёска</h3>
+      <select id="cp-hair">
+        <option>Короткая</option>
+        <option>Средняя</option>
+        <option>Длинная</option>
+        <option>Лысый</option>
+        <option>Ирокез</option>
+      </select>
+      <h3>Цвет волос</h3>
+      <div class="swatch-row" id="cp-haircolor">
+        <div class="swatch sel" data-c="#2b2b2b" style="background:#2b2b2b"></div>
+        <div class="swatch" data-c="#6b4a2b" style="background:#6b4a2b"></div>
+        <div class="swatch" data-c="#c9a35b" style="background:#c9a35b"></div>
+        <div class="swatch" data-c="#b33a3a" style="background:#b33a3a"></div>
+        <div class="swatch" data-c="#e8e8e8" style="background:#e8e8e8"></div>
+      </div>
+      <h3>Рост</h3>
+      <select id="cp-height">
+        <option>165 см</option><option>170 см</option><option selected>175 см</option>
+        <option>180 см</option><option>185 см</option><option>190 см</option>
+      </select>
+      <h3>Вес</h3>
+      <select id="cp-weight">
+        <option>60 кг</option><option>65 кг</option><option selected>70 кг</option>
+        <option>75 кг</option><option>80 кг</option><option>85 кг</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h3>Предпросмотр</h3>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div id="cp-preview" style="width:64px;height:64px;border-radius:50%;background:#f1c9a5;display:flex;align-items:center;justify-content:center;font-size:26px;border:2px solid var(--line)">🧑</div>
+        <div>
+          <div id="cp-preview-name" style="font-weight:700">Иван Петров</div>
+          <div id="cp-preview-meta" class="muted">Нападающий · 175 см · 70 кг</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn primary" onclick="savePlayerAndChooseTeam()">Далее → выбрать клуб</button>
+  </section>
+
+  <!-- ================= ВЫБОР КОМАНДЫ ================= -->
+  <section id="screen-choose-team" class="screen">
+    <div class="topbar">
+      <button class="btn ghost small" style="flex:0 0 auto" onclick="go('screen-role')">← Назад</button>
+    </div>
+    <h2>Выбери клуб</h2>
+    <p class="muted">Старт в выбранной команде. Соперники — из лиги.</p>
+    <div id="team-list"></div>
+    <button class="btn primary" onclick="confirmTeam()">Начать карьеру</button>
+  </section>
+
+  <!-- ================= ХАБ КАРЬЕРЫ ================= -->
+  <section id="screen-hub" class="screen">
+    <div class="topbar">
+      <button class="btn ghost small" style="flex:0 0 auto" onclick="go('screen-home')">← Меню</button>
+      <button class="btn ghost small" style="flex:0 0 auto" onclick="openSandbox()">🏖 Песочница</button>
+    </div>
+    <div id="hub-head"></div>
+    <div class="card" id="hub-next"></div>
+    <div class="row">
+      <button class="btn primary" onclick="playMatch()">▶ Следующий матч</button>
+    </div>
+    <div class="card" id="hub-stats"></div>
+    <button class="btn" onclick="openSandbox()">🏖 Песочница — 200 ₽/мес</button>
+  </section>
+
+  <!-- ================= МАТЧ ================= -->
+  <section id="screen-match" class="screen">
+    <div class="topbar">
+      <button class="btn ghost small" style="flex:0 0 auto" onclick="go('screen-hub')">← Выйти</button>
+    </div>
+    <div id="match-head" class="center" style="margin:8px 0 4px"></div>
+    <div id="match-timer" class="timer hidden"><i></i></div>
+    <div id="match-content"></div>
+  </section>
+
+  <!-- ================= ИНТЕРВЬЮ ================= -->
+  <section id="screen-interview" class="screen">
+    <div class="topbar">
+      <button class="btn ghost small" style="flex:0 0 auto" onclick="go('screen-hub')">← Пропустить</button>
+    </div>
+    <div class="interview-head">
+      <div class="mic">🎤</div>
+      <div>
+        <div id="int-journalist" style="font-weight:700"></div>
+        <div id="int-context" class="muted" style="font-size:12px"></div>
+      </div>
+    </div>
+    <div id="int-content"></div>
+  </section>
+
+</div>
+
+<!-- ================= РЕКЛАМА ================= -->
+<div id="ad-overlay" class="ad-overlay">
+  <div class="ad-card">
+    <div class="ad-img">
+      <div class="glow"></div>
+      <div class="person p1"></div>
+      <div class="person p2"></div>
+      <div class="blanket"></div>
+      <div class="laptop"></div>
+    </div>
+    <div class="ad-body">
+      <h3>Эту игру делали 2 человека. Поддержите их!</h3>
+      <div class="ad-timer"><i id="ad-bar"></i></div>
+      <div class="muted" style="font-size:12px">Тусклый подвал. Двое под одним одеялом. Ноутбук.</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn gold small" onclick="openSupport()">Поддержать</button>
+        <button class="btn small" onclick="openSandbox()">Что даёт песочница?</button>
+      </div>
+      <button id="ad-skip" class="btn ghost small" disabled style="margin-top:8px">Пропустить (5)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА НАСТРОЕК ================= -->
+<div id="modal-settings" class="modal">
+  <div class="modal-card">
+    <button class="close-x" onclick="closeModal('modal-settings')">✕</button>
+    <h2>Настройки</h2>
+    <div class="card">
+      <h3>Звук</h3>
+      <div class="row">
+        <button class="btn small" onclick="changeVolume(-1)">🔉 Тише</button>
+        <button class="btn small" onclick="changeVolume(+1)">🔊 Громче</button>
+      </div>
+      <div class="muted" id="vol-label" style="margin-top:8px">Громкость: 70%</div>
+    </div>
+    <div class="card">
+      <h3>Pro-версия</h3>
+      <p class="muted" style="margin:0 0 10px">Песочница: свободный режим, редактор игроков/клубов/турниров, смена роли, все клубы. Без изменения результатов матчей. Без пробного периода.</p>
+      <button class="btn gold" onclick="openSandbox()">Купить Pro — 200 ₽/мес</button>
+    </div>
+    <div class="card">
+      <h3>Аккаунт</h3>
+      <p class="muted" style="margin:0 0 10px" id="account-status">Аккаунт не привязан</p>
+      <button class="btn" onclick="bindAccount()">Привязать аккаунт</button>
+    </div>
+    <div class="center" style="margin-top:18px">
+      <span id="admin-trigger" style="font-size:11px;color:#3a4560;cursor:pointer;user-select:none">admin</span>
+    </div>
+    <div id="admin-box" class="card hidden" style="margin-top:8px">
+      <h3>Admin-доступ</h3>
+      <p class="muted" style="margin:0 0 8px">Введите код, чтобы активировать Pro бесплатно.</p>
+      <input id="admin-code" type="password" placeholder="Код" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0c1220;color:var(--text);font-size:15px">
+      <div class="row" style="margin-top:8px">
+        <button class="btn gold small" onclick="applyAdminCode()">Активировать</button>
+        <button class="btn small" onclick="resetAdmin()">Сбросить admin</button>
+      </div>
+      <div id="admin-msg" class="muted" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА ПЕСОЧНИЦЫ ================= -->
+<div id="modal-sandbox" class="modal">
+  <div class="modal-card">
+    <button class="close-x" onclick="closeModal('modal-sandbox')">✕</button>
+    <h2>Песочница — 200 ₽/мес</h2>
+    <p class="muted">Без пробного периода. Результаты матчей менять нельзя.</p>
+    <div class="card">
+      <h3>Что даёт песочница</h3>
+      <ul class="list">
+        <li>Свободный режим без ограничений</li>
+        <li>Редактор игроков (статы, возраст, позиция, клуб, контракт)</li>
+        <li>Редактор клубов (бюджет, состав, репутация)</li>
+        <li>Редактор турниров (свои лиги, кубки, расписания)</li>
+        <li>Мгновенная смена роли игрок ↔ тренер</li>
+        <li>Все клубы и сборные открыты</li>
+        <li>Отключение интервью</li>
+        <li>Сохранение сценариев</li>
+        <li>Экспорт статистики</li>
+      </ul>
+      <p class="muted" style="margin-top:8px">Не входит: изменение результатов матчей, пробный период.</p>
+    </div>
+    <div id="sandbox-status" class="muted" style="margin:8px 0"></div>
+    <button class="btn gold" onclick="buyPro()">Оплатить 200 ₽/мес</button>
+    <button class="btn" onclick="enterSandbox()">Войти в песочницу</button>
+    <button class="btn ghost small" onclick="closeModal('modal-sandbox')">Закрыть</button>
+  </div>
+</div>
+
+<!-- ================= МОДАЛКА ПОДДЕРЖКИ ================= -->
+<div id="modal-support" class="modal">
+  <div class="modal-card">
+    <button class="close-x" onclick="closeModal('modal-support')">✕</button>
+    <h2>Эту игру делали 2 человека в подвале. Помогите!</h2>
+    <div class="card">
+      <p style="margin:0 0 8px">Нас двое. Мы в подвале. Мы делаем эту игру. Помогите!</p>
+      <button class="btn gold" onclick="openSandbox()">Поддержать — 200 ₽/мес (песочница)</button>
+      <button class="btn" onclick="alert('Разовый донат: заглушка. Здесь будет ссылка на Boosty/DonationAlerts.')">Разовый донат</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer-note">
+  Эту игру делали <b>2 человека в подвале</b>. <span class="link" onclick="openSupport()">Помогите!</span>
+</div>
+
+<script>
+/* ================== ДАННЫЕ ================== */
+const TEAMS = [
+  { id:'spartak', name:'Спартак Москва', color:'#d81e2c', short:'СПА', city:'Москва' },
+  { id:'zenit', name:'Зенит', color:'#1b8fd6', short:'ЗЕН', city:'Санкт-Петербург' },
+  { id:'cska', name:'ЦСКА', color:'#b5121b', short:'ЦСК', city:'Москва' },
+  { id:'lokomotiv', name:'Локомотив', color:'#1f9d55', short:'ЛОК', city:'Москва' },
+  { id:'dinamo', name:'Динамо', color:'#1c4fd6', short:'ДИН', city:'Москва' },
+  { id:'krasnodar', name:'Краснодар', color:'#1f8f3a', short:'КРА', city:'Краснодар' },
+  { id:'rostov', name:'Ростов', color:'#f2c200', short:'РОС', city:'Ростов-на-Дону' },
+  { id:'rubin', name:'Рубин', color:'#c8102e', short:'РУБ', city:'Казань' }
+];
+
+const PLAYER_NAMES = ['Иванов','Петров','Сидоров','Смирнов','Кузнецов','Попов','Васильев','Соколов','Михайлов','Новиков','Фёдоров','Морозов','Волков','Алексеев','Лебедев','Семёнов','Егоров','Павлов','Козлов','Степанов'];
+
+const state = {
+  role:null,
+  team:null,
+  player:null,
+  match:null,
+  season:1,
+  week:1,
+  stats:{ goals:0, assists:0, apps:0, rating:0 },
+  coachStats:{
